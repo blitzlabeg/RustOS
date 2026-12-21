@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Comment=Browse and organize your files
+Exec=dragonfruit-files %U
+Icon=org.dragonfruit.Files
+Terminal=false
+Categories=System;FileManager;Utility;
+MimeType=inode/directory;
+StartupWMClass=dragonfruit-files
+DBusActivatable=true

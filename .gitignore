@@ -1,0 +1,11 @@
+﻿/tmp/
+/build/
+/dist/
+**/target/
+**/CMakeCache.txt
+**/CMakeFiles/
+**/cmake-build*/
+**/.cache/
+*.log
+*.png
+*.part

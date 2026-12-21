@@ -1,0 +1,147 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# CI (T-01, FR-3): fmt/clippy, unit tests, QML lint, headless compositor
+# smoke + teardown soak, and the desktop-name grep gate — on every PR and
+# push to main. Build logs are always uploaded as an artifact.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-test:
+    name: Build, lint, test (headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install native deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev ninja-build \
+            libdrm-dev libgbm-dev libinput-dev libseat-dev libudev-dev \
+            qt6-wayland xwayland x11-utils
+
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: "1.98.1"
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install Qt 6.11
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.11.*"
+          cache: true
+
+      - name: Prepare log directory
+        run: mkdir -p logs
+
+      # T342: a source build needs the Qt Wayland platform plugin for the
+      # shell's GPU chrome rail. This is the same read-only, distro-aware
+      # check the native session runs before arming a login.
+      - name: Native dependency preflight (T342)
+        run: bash ./scripts/check-native-deps.sh 2>&1 | tee logs/native-deps.log
+
+      - name: Format check
+        run: cargo fmt --all -- --check 2>&1 | tee logs/rust-fmt.log
+
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings 2>&1 | tee logs/rust-clippy.log
+
+      - name: Rust unit tests
+        run: cargo test --workspace 2>&1 | tee logs/rust-test.log
+
+      # T221: the cross-distro contract is exercised by `cargo test` above; this
+      # step records the detected capabilities of the CI host (Ubuntu) so the
+      # matrix has a second distribution's probe output.
+      - name: Distro adapter contract probe (T221)
+        run: cargo run -q -p dragonfruit-distro-adapters --bin dragonfruit-distro-probe 2>&1 | tee logs/distro-probe.log
+
+      - name: Desktop-name grep gate
+        run: ./scripts/check-desktop-names.sh 2>&1 | tee logs/grep-gate.log
+
+      - name: Capture-grab protocol grep gate (FR-8)
+        run: ./scripts/check-no-capture-grab.sh 2>&1 | tee logs/capture-gate.log
+
+      - name: Token freshness (T-08 FR-2)
+        run: ./scripts/gen-tokens.py --check 2>&1 | tee logs/token-freshness.log
+
+      - name: Design-token literal gate (T-08 FR-1)
+        run: ./scripts/check-design-tokens.sh 2>&1 | tee logs/token-literal-gate.log
+
+      - name: String-extraction gate (T-16.7)
+        run: ./scripts/i18n-extract.py --check 2>&1 | tee logs/i18n-gate.log
+
+      - name: Icon registry and glyph gates (T-19.1a, ADR 0185)
+        run: |
+          set -e
+          ./scripts/gen-phosphor-glyphs.py --check
+          ./scripts/check-phosphor-icons.py
+          ./scripts/gen-tabler-glyphs.py --check
+          ./scripts/gen-app-icons.py --check
+          ./scripts/check-tabler-icons.py
+
+
+      - name: Build Rust workspace
+        run: cargo build --workspace 2>&1 | tee logs/rust-build.log
+
+      # The compositor's test suite runs on the headless backend in CI —
+      # no display required. The soak cycles the compositor and verifies
+      # teardown: no stray processes, no stray sockets.
+      - name: Headless compositor smoke + teardown soak
+        run: |
+          set -e
+          XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sudo mkdir -p "$XDG_RUNTIME_DIR"
+          sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
+          export XDG_RUNTIME_DIR
+          cargo run -p dragonfruit-dev --bin dragonfruit -- dev --soak 10 2>&1 | tee logs/soak.log
+
+      - name: Configure Qt/CMake build
+        run: cmake -S . -B build -G Ninja 2>&1 | tee logs/cmake-configure.log
+
+      - name: Build Qt/CMake side
+        run: cmake --build build 2>&1 | tee logs/cmake-build.log
+
+      - name: QML lint (ctest)
+        run: ctest --test-dir build --output-on-failure 2>&1 | tee logs/ctest.log
+
+      - name: Gallery visual regression (T-08 FR-6)
+        run: ./scripts/check-gallery-snapshots.py 2>&1 | tee logs/gallery-visual.log
+
+      # T-01.6a: `make demo` is the same target the human walkthrough uses.
+      # CI has no host Wayland session, so it runs the headless scripted
+      # half: launch the shell + a Qt/Wayland app + an X11 app, settle,
+      # assert every child is alive, tear down, assert no leaked socket.
+      - name: Demo harness — scripted half (T-01.6a)
+        run: |
+          set -e
+          XDG_RUNTIME_DIR="/run/user/$(id -u)"
+          sudo mkdir -p "$XDG_RUNTIME_DIR"
+          sudo chown "$(id -u)" "$XDG_RUNTIME_DIR"
+          export XDG_RUNTIME_DIR
+          make demo 2>&1 | tee logs/demo.log
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: logs/
+          if-no-files-found: ignore

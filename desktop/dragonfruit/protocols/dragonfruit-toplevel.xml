@@ -1,0 +1,925 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  SPDX-License-Identifier: GPL-3.0-or-later
+
+  Dragonfruit private protocol — windows, workspaces, outputs (T-07).
+
+  dragonfruit lockstep-version: 1
+
+  This file ships with the compositor and shell as a lockstep set
+  (docs/design/ipc-versioning.md). Additive-only within a stable release.
+
+  Follows the precedents of wlr-foreign-toplevel-management (per-window
+  handles, title/app_id/state/done) and wlr-output-management (per-output
+  handles with mode/scale/transform), extended with workspace enumeration
+  and lifecycle, Overview control, app-switcher state, focus and
+  launch-attention broadcasts, and hot-corner trigger events. Deviations
+  from the wlr precedents are documented in docs/design/private-protocols.md.
+
+  Event ordering is scene-consistent (FR-2): a `toplevel`/`workspace`/
+  `output` announcement is followed by that object's initial properties and
+  a `done` on the manager; the manager never emits an event that describes
+  a state the compositor scene has not reached. Every state-changing
+  request is acked with a `done` after the scene applies it (FR-3).
+-->
+<protocol name="dragonfruit_toplevel">
+
+  <interface name="df_toplevel_manager" version="17">
+    <description summary="window/workspace/output control for trusted clients">
+      The manager is per-client. On bind the compositor replays the current
+      scene: it announces every output, workspace, and toplevel, then emits
+      `done`. Binding requires a successful `df_core.authenticate`.
+    </description>
+
+    <request name="create_workspace">
+      <description summary="create an empty Space at the end of every output">
+        The new Space is announced with a `workspace` event and `done`.
+      </description>
+    </request>
+
+    <request name="remove_workspace">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+    </request>
+
+    <request name="reorder_workspace">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+      <arg name="index" type="uint"/>
+    </request>
+
+    <request name="activate_workspace">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+    </request>
+
+    <request name="enter_mission_control"/>
+    <request name="exit_mission_control"/>
+
+    <request name="select_overview_toplevel">
+      <description summary="Overview selection: focus this window's Space and raise it"/>
+      <arg name="toplevel" type="object" interface="df_toplevel"/>
+    </request>
+
+    <request name="activate_app">
+      <description summary="app switcher: activate the most recent window of an app"/>
+      <arg name="app_id" type="string"/>
+    </request>
+
+    <request name="cycle_app_switcher">
+      <description summary="app switcher: move the selection by one app"/>
+      <arg name="direction" type="int" summary="+1 forward, -1 backward"/>
+    </request>
+
+    <request name="release_keyboard_focus">
+      <description summary="release chrome keyboard focus back to the active window">
+        The shell calls this when keyboard focus leaves a chrome surface
+        (T-10: Escape exits Dock keyboard navigation) so the compositor can
+        restore the active window's focus. Inert when the active window is
+        gone or no chrome surface held the keyboard.
+      </description>
+    </request>
+
+    <request name="destroy" type="destructor"/>
+
+    <event name="output">
+      <description summary="an output is now known to the client"/>
+      <arg name="id" type="new_id" interface="df_output"/>
+    </event>
+
+    <event name="workspace">
+      <description summary="a workspace is now known to the client"/>
+      <arg name="id" type="new_id" interface="df_workspace"/>
+    </event>
+
+    <event name="toplevel">
+      <description summary="a window is now known to the client"/>
+      <arg name="id" type="new_id" interface="df_toplevel"/>
+    </event>
+
+    <event name="workspace_activated">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+      <arg name="index" type="uint"/>
+    </event>
+
+    <event name="focused">
+      <description summary="the active window changed; NULL means none"/>
+      <arg name="toplevel" type="object" interface="df_toplevel" allow-null="true"/>
+    </event>
+
+    <event name="attention">
+      <description summary="a window requested activation or demands attention (Dock bounce)"/>
+      <arg name="toplevel" type="object" interface="df_toplevel"/>
+    </event>
+
+    <event name="hot_corner">
+      <description summary="a hot-corner trigger fired; same event for pointer/gesture/keyboard"/>
+      <arg name="corner" type="uint" enum="hot_corner"/>
+      <arg name="output" type="string"/>
+    </event>
+
+    <event name="overview_changed">
+      <description summary="Overview entered/left; selection is NULL when none"/>
+      <arg name="active" type="uint"/>
+      <arg name="selected" type="object" interface="df_toplevel" allow-null="true"/>
+    </event>
+
+    <event name="app_switcher">
+      <description summary="app-switcher overlay state; selection is NULL when closed"/>
+      <arg name="active" type="uint"/>
+      <arg name="app_id" type="string" allow-null="true"/>
+      <arg name="direction" type="int"/>
+    </event>
+
+    <event name="input_action">
+      <description summary="a trigger resolved to a compositor action (T-03 outbox)"/>
+      <arg name="action" type="string"/>
+      <arg name="source" type="string"/>
+      <arg name="serial" type="uint"/>
+    </event>
+
+    <event name="progress">
+      <description summary="one progress-pipeline sample for an interruptible transition"/>
+      <arg name="action" type="string"/>
+      <arg name="progress" type="fixed"/>
+      <arg name="raw_progress" type="fixed"/>
+      <arg name="velocity" type="fixed"/>
+      <arg name="phase" type="uint"/>
+      <arg name="committed" type="uint"/>
+      <arg name="cancelled" type="uint"/>
+    </event>
+
+    <event name="app_accelerator">
+      <description summary="a matched application accelerator for the focused app"/>
+      <arg name="app_id" type="string"/>
+      <arg name="accelerator_id" type="string"/>
+      <arg name="source" type="string"/>
+      <arg name="serial" type="uint"/>
+    </event>
+
+    <event name="done">
+      <description summary="the preceding batch of events is complete"/>
+    </event>
+
+    <!-- Declared last so its `since` stays non-decreasing for the scanner
+         *and* every pre-existing message keeps its opcode (append-only). -->
+    <request name="set_reduced_motion" since="3">
+      <description summary="set the compositor's reduced-motion policy">
+        The shell mirrors `accessibility.reduceMotion` here so every
+        compositor-driven transition (workspace slide, Overview open/
+        close, Desktop Reveal) takes the single-step path while still
+        applying the same commit rule (T-11 FR-9). Additive in v3.
+      </description>
+      <arg name="enabled" type="uint"/>
+    </request>
+
+    <!-- Appended after `set_reduced_motion` so the scanner's `since` stays
+         non-decreasing and every pre-existing message keeps its opcode. -->
+    <request name="set_launch_origin" since="4">
+      <description summary="set the Dock tile an app's windows appear from and minimize into">
+        The shell sends the Dock entry's tile rectangle (logical global
+        pixels) when it launches an app, so the compositor's window-appear
+        transition scales and fades from the tile (T-02.1b) and minimize/
+        restore scale into and out of it (T-02.2). Keyed by `app_id` and
+        remembered for the app's lifecycle motions; when the shell never sends
+        one (headless, or a non-Dock launch) the compositor falls back to a
+        centered origin. Additive in v4.
+      </description>
+      <arg name="app_id" type="string"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+
+    <!-- One entry per app follows an `app_switcher` event, in recency order,
+         before the batch `done`; the shell renders one card per entry and
+         never re-derives recency (T-06.2a). Declared last so its `since`
+         stays non-decreasing for the scanner and every pre-existing message
+         keeps its opcode (append-only). -->
+    <event name="app_switcher_entry" since="4">
+      <description summary="one app in the switcher's recency snapshot"/>
+      <arg name="index" type="uint" summary="position in recency order, 0 = most recent"/>
+      <arg name="app_id" type="string"/>
+    </event>
+
+    <!-- T-08.2c: the compositor's settings-driven motion policy. Appended
+         after the v4 messages so the scanner's `since` stays non-decreasing
+         and every pre-existing message keeps its opcode. The shell forwards
+         the settingsd values; the compositor parses the same spellings it
+         already accepts from the synthetic-input seam. Additive in v5. -->
+    <request name="set_motion_policy" since="5">
+      <description summary="set the compositor's motion/appearance policy">
+        The shell mirrors the settingsd motion keys here so the compositor's
+        lifecycle motion, SSD titlebar behaviour, and drawn materials follow
+        the one owner (T-08.2c). `color_scheme` is the resolved
+        `light`/`dark` spelling (`appearance.colorScheme`; the shell resolves
+        `auto` against the host), `titlebar_double_click` is
+        `zoom`/`minimize`/`none` (`dock.titlebarDoubleClick`), and
+        `minimized_animation` is `genie`/`scale`/`none`
+        (`dock.minimizedAnimation`). Unknown spellings leave the current
+        value untouched.
+      </description>
+      <arg name="color_scheme" type="string" allow-null="true"/>
+      <arg name="titlebar_double_click" type="string" allow-null="true"/>
+      <arg name="minimized_animation" type="string" allow-null="true"/>
+    </request>
+
+    <!-- Appended after `set_motion_policy` so the scanner's `since` stays
+         non-decreasing. Additive in v5. -->
+    <request name="set_input_policy" since="5">
+      <description summary="set keyboard repeat and gesture policy">
+        The shell mirrors the settingsd input keys here (T-08.2c):
+        `input.repeatDelay`/`input.repeatRate` (ms, Hz), `gestures.enabled`,
+        `gestures.spaceSwitch`, and `gestures.missionControl`. The compositor
+        applies them to the live seat and gesture recognizer immediately; no
+        local settings file exists on either side.
+      </description>
+      <arg name="repeat_delay_ms" type="uint"/>
+      <arg name="repeat_rate_hz" type="uint"/>
+      <arg name="gestures_enabled" type="uint"/>
+      <arg name="gesture_space_switch" type="uint"/>
+      <arg name="gesture_mission_control" type="uint"/>
+    </request>
+
+    <!-- T-13.3b: single-frame capture for the portal presenter. Appended
+         after `set_input_policy` so the scanner's `since` stays
+         non-decreasing and every pre-existing message keeps its opcode. The
+         rectangle is in output-local physical pixels; a zero width/height
+         means `fullscreen`. The compositor renders a capture pass excluding
+         the requesting shell's own screenshot overlay and writes a PNG to
+         `path`. Capture is a privilege of the authenticated shell: the
+         portal presenter path is the only capture path (T-02 FR-8). Additive
+         in v6. -->
+    <request name="capture_screenshot" since="6">
+      <description summary="render and save a single-frame capture">
+        The trusted shell asks the compositor for a screenshot of the active
+        output, cropped to `x`,`y`,`width`,`height`, and writes it to a PNG
+        at `path`. The compositor resolves the frame itself (no arbitrary
+        grab protocol) and replies with `screenshot_saved` or
+        `screenshot_failed`.
+      </description>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="mode" type="string" summary="fullscreen | region | window"/>
+      <arg name="path" type="string"/>
+    </request>
+
+    <!-- T-13.3b: the capture result, appended last so the scanner's `since`
+         stays non-decreasing and every pre-existing message keeps its opcode
+         (append-only). -->
+    <event name="screenshot_saved" since="6">
+      <description summary="a requested capture was rendered and written">
+        Sent in reply to `capture_screenshot`; `path` is the file the
+        compositor wrote the capture to. The path is the one the trusted
+        shell supplied, never a new location. Additive in v6.
+      </description>
+      <arg name="path" type="string"/>
+    </event>
+
+    <event name="screenshot_failed" since="6">
+      <description summary="a requested capture could not be produced">
+        Sent in reply to `capture_screenshot` when the backend has no render
+        target (headless), the selection is empty, or the frame could not be
+        read back. `reason` is for logs only. Additive in v6.
+      </description>
+      <arg name="reason" type="string"/>
+    </event>
+
+    <!-- T-14.2b: the focused app's accelerator table from the menu-broker.
+         Appended after the v6 messages so the scanner's `since` stays
+         non-decreasing and every pre-existing message keeps its opcode
+         (append-only). Additive in v7. -->
+    <request name="set_app_accelerators" since="7">
+      <description summary="replace the focused app's accelerator table">
+        The shell mirrors the menu-broker's focus-scoped accelerator table
+        here: one `action` per line, a tab, then the chord
+        (`"quit\tSuper+Q"`). The compositor matches these only while
+        `app_id` is focused and always lets its system shortcuts win; a
+        matched chord is delivered back to the shell with `app_accelerator`.
+        An empty table clears the app's accelerators. Malformed lines are
+        skipped.
+      </description>
+      <arg name="app_id" type="string"/>
+      <arg name="accelerators" type="string"/>
+    </request>
+
+    <!-- T-14.7g: the reply to `activate_app`, so the shell can tell a real
+         activation from a dead click. Appended after the v7 messages so the
+         scanner's `since` stays non-decreasing and every pre-existing message
+         keeps its opcode (append-only). Additive in v8. -->
+    <event name="activation_result" since="8">
+      <description summary="the compositor's answer to activate_app">
+        Sent in reply to `activate_app`; `found` is 0 when the app had no
+        window to activate. The shell falls back to a launch (when it knows the
+        desktop id) or a notice, so a click never silently no-ops (T-14.7g).
+      </description>
+      <arg name="app_id" type="string"/>
+      <arg name="found" type="uint" summary="1 when a window was activated"/>
+    </event>
+
+    <!-- T196: the effective scheme and glass preferences in one coherent
+         snapshot. Appended after the v8 messages so the scanner's `since`
+         stays non-decreasing and every pre-existing message keeps its opcode
+         (append-only). Additive in v9. The accessibility overrides apply in
+         both rollout looks. -->
+    <request name="set_appearance_policy" since="9">
+      <description summary="set the effective scheme and glass preferences">
+        The shell mirrors the settingsd appearance/accessibility keys here:
+        `color_scheme` is the resolved `light`/`dark` spelling (the shell
+        resolves `auto` against the host), `transparency_millionths` is the
+        0..1 attached-menu slider encoded as millionths (the schema's 0.5255
+        default is 525500), and the two overrides are
+        `accessibility.reduceTransparency` /
+        `accessibility.increaseContrast`. The compositor
+        applies the whole snapshot atomically and repaints the material scene
+        only when it changes. Unknown schemes leave the current scheme
+        untouched; an out-of-range slider is clamped. The overrides are
+        independent of the internal glass rollout switch.
+      </description>
+      <arg name="color_scheme" type="string" allow-null="true"/>
+      <arg name="transparency_millionths" type="uint" summary="0..1000000; 0.5255 = 525500"/>
+      <arg name="reduce_transparency" type="uint"/>
+      <arg name="increase_contrast" type="uint"/>
+    </request>
+
+    <!-- T229: the pointer half of the Keyboard/Mouse/Trackpad pane, applied
+         live. Appended after the v9 messages so the scanner's `since` stays
+         non-decreasing and every pre-existing message keeps its opcode
+         (append-only). Additive in v10. -->
+    <request name="set_pointer_policy" since="10">
+      <description summary="set the live pointer/trackpad preferences">
+        The shell mirrors the settingsd `input.*` pointer keys here. Speeds
+        are millionths (-1000000..1000000, 0 neutral); the string fields use
+        the schema's stable ids. Unknown spellings leave the current value
+        untouched, and out-of-range speeds are clamped. The compositor applies
+        the snapshot to its default pointer settings; per-device overrides
+        remain the backend's.
+      </description>
+      <arg name="pointer_speed_millionths" type="int"/>
+      <arg name="natural_scroll" type="uint"/>
+      <arg name="tap_to_click" type="uint"/>
+      <arg name="left_handed" type="uint"/>
+      <arg name="scroll_method" type="string" allow-null="true"/>
+      <arg name="secondary_click" type="string" allow-null="true"/>
+      <arg name="scroll_speed_millionths" type="int"/>
+      <arg name="double_click_ms" type="uint"/>
+      <arg name="haptics" type="uint"/>
+    </request>
+
+    <!-- T229: the active keyboard layout, applied live through the seat's
+         keymap. The shell forwards the first `input.sources` entry (or leaves
+         both null to follow the host XKB_DEFAULT_* configuration). Additive in
+         v10. -->
+    <request name="set_keyboard_layout" since="10">
+      <description summary="set the live keyboard layout">
+        `layout` and `variant` are xkbcommon layout/variant names. A null
+        layout keeps the host `XKB_DEFAULT_*` configuration. The compositor
+        recompiles the seat keymap; an invalid layout is ignored and the
+        current keymap stays in force.
+      </description>
+      <arg name="layout" type="string" allow-null="true"/>
+      <arg name="variant" type="string" allow-null="true"/>
+    </request>
+
+    <!-- T237: the Dock's minimize/restore destination when windows do not
+         collapse into the application icon. Appended after the v10 messages so
+         the scanner's `since` stays non-decreasing and every pre-existing
+         message keeps its opcode (append-only). Additive in v11. -->
+    <request name="set_minimize_target" since="11">
+      <description summary="set the Dock's minimized-region or per-window target">
+        When `dock.minimizeIntoTileIcon` is off, a minimizing window shrinks
+        into the Dock's minimized-window region instead of the app icon. The
+        shell publishes the shared region target (empty `window_id`) and each
+        minimized entry's tile (the decimal window id) in logical global
+        pixels. A non-positive rect clears the target, restoring the
+        app-tile/centered fallback. The compositor remembers these for the
+        window's minimize/restore motion; `dock.minimizedAnimation` still
+        selects the timing and genie/scale shape.
+      </description>
+      <arg name="window_id" type="string"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </request>
+
+    <!-- T275: the accessibility accommodations the compositor owns. Appended
+         after the v11 messages so the scanner's `since` stays non-decreasing
+         and every pre-existing message keeps its opcode (append-only).
+         Additive in v12. -->
+    <request name="set_accessibility_policy" since="12">
+      <description summary="set the compositor accessibility accommodations">
+        The shell mirrors `accessibility.magnifier`, `magnifierZoom`,
+        `magnifierMode`, and the recorded `accessibility.shortcut` here. The
+        magnifier is a whole-output compositor transform; the shortcut is
+        installed into the one system binding table and routes the
+        `accessibility-shortcut` action back to the shell. An empty shortcut
+        removes the binding. Unknown modes leave the current mode untouched
+        and an out-of-range zoom is clamped by the magnifier model.
+      </description>
+      <arg name="magnifier_enabled" type="uint"/>
+      <arg name="magnifier_zoom_millionths" type="uint"/>
+      <arg name="magnifier_mode" type="string" allow-null="true"/>
+      <arg name="shortcut" type="string" allow-null="true"/>
+    </request>
+
+    <!-- T276: the Overview and hot-corner policy the shell mirrors from
+         settingsd. Appended after the v12 messages so every pre-existing
+         opcode stays put (append-only). Additive in v13.
+
+         Action ids are the schema's stable `HotCornerAction::id()` spellings;
+         an unknown id leaves that corner untouched. Modifier ids are
+         `none`/`command`/`shift`/`option`/`control` and gate the dwell. The
+         workspace count resizes each output's normal Space list (fullscreen
+         Spaces are transient and never resized); `switch_to_app_space`
+         selects whether activating a window on another Space follows it. -->
+    <request name="set_overview_policy" since="13">
+      <description summary="set the Overview and hot-corner policy">
+        One coherent snapshot of the four corner assignments, their required
+        modifiers, the normal workspace count, and the app-Space switch.
+      </description>
+      <arg name="hot_corner_top_left" type="string" allow-null="true"/>
+      <arg name="hot_corner_top_right" type="string" allow-null="true"/>
+      <arg name="hot_corner_bottom_left" type="string" allow-null="true"/>
+      <arg name="hot_corner_bottom_right" type="string" allow-null="true"/>
+      <arg name="hot_corner_top_left_modifier" type="string" allow-null="true"/>
+      <arg name="hot_corner_top_right_modifier" type="string" allow-null="true"/>
+      <arg name="hot_corner_bottom_left_modifier" type="string" allow-null="true"/>
+      <arg name="hot_corner_bottom_right_modifier" type="string" allow-null="true"/>
+      <arg name="workspace_count" type="uint"/>
+      <arg name="switch_to_app_space" type="uint"/>
+    </request>
+
+    <!-- T315: the compositor's live idle policy. Appended after the v13
+         messages so every pre-existing opcode stays put (append-only).
+         Additive in v14. Values are whole seconds; `0` disables that stage.
+         The compositor normalizes the enabled stages into chain order and
+         clamps each value to the schema's 0..86400 range. -->
+    <request name="set_idle_policy" since="14">
+      <description summary="set the live dim/blank/lock/suspend idle policy">
+        One coherent snapshot of the four `idle.*` delays in whole seconds.
+        The shell forwards the settingsd values on startup and on change;
+        the compositor owns the live inactivity timer and emits
+        `idle-dim`/`idle-blank`/`idle-lock`/`idle-suspend`/`idle-awake`
+        through `input_action`. `0` disables a stage, and a disabled stage
+        does not constrain later ones.
+      </description>
+      <arg name="dim" type="uint" summary="seconds before dim; 0 disables"/>
+      <arg name="blank" type="uint" summary="seconds before blank; 0 disables"/>
+      <arg name="lock" type="uint" summary="seconds before lock; 0 disables"/>
+      <arg name="suspend" type="uint" summary="seconds before suspend; 0 disables"/>
+    </request>
+
+    <!-- T320: one pointer family's snapshot from the Settings Mouse or
+         Trackpad pane (`input.mouse.*` / `input.trackpad.*`). Appended after
+         the v14 messages so every pre-existing opcode stays put
+         (append-only). Additive in v15.
+
+         The shell sends one request per family on startup and on change. The
+         compositor applies it only to devices of that capability kind, so a
+         mouse and a trackpad can carry different speeds, natural scrolling,
+         handedness, scroll methods, and acceleration profiles. The remaining
+         pointer fields (secondary click, scroll speed, double-click, haptics)
+         stay on the shared `set_pointer_policy` snapshot because the
+         compositor's button/axis path cannot attribute an event to a device. -->
+    <request name="set_pointer_family_policy" since="15">
+      <description summary="set one pointer family's libinput snapshot">
+        `family` is `mouse` or `trackpad`; an unknown id is ignored. Speeds are
+        millionths (-1000000..1000000, 0 neutral) and are clamped. `tap_to_click`
+        only has an effect on a device that supports tapping. `scroll_method`
+        and `accel_profile` use stable ids (`two-finger`/`edge`/`button`,
+        `adaptive`/`flat`); an unknown or null id keeps the current value.
+      </description>
+      <arg name="family" type="string" allow-null="true"/>
+      <arg name="pointer_speed_millionths" type="int"/>
+      <arg name="natural_scroll" type="uint"/>
+      <arg name="tap_to_click" type="uint"/>
+      <arg name="left_handed" type="uint"/>
+      <arg name="scroll_method" type="string" allow-null="true"/>
+      <arg name="accel_profile" type="string" allow-null="true"/>
+    </request>
+
+    <!-- T329: the titlebar window menu's presentation and activation.
+         Appended after the v15 messages so every pre-existing opcode stays
+         put (append-only). Additive in v16.
+
+         The compositor still owns the menu state, hit-testing, keyboard
+         navigation, Escape, click-away, and the Space submenu; the trusted
+         shell renders this projection in one transient `windowmenu` overlay
+         surface (ADR 0336). `window_menu` is followed by one `window_menu_row`
+         per top-level row and one `window_menu_space` per Space, then the
+         batch `done`; a highlight or submenu change re-sends the same batch.
+         The activation requests resolve through the same `WindowMenu` model
+         and `WindowMenuCommand` path a pointer or key press uses. -->
+    <request name="window_menu_activate" since="16">
+      <description summary="activate one top-level window-menu row"/>
+      <arg name="index" type="uint" summary="0 = Move to Space, 1 = Minimize, 2 = Zoom, 3 = Close"/>
+    </request>
+
+    <request name="window_menu_activate_space" since="16">
+      <description summary="activate one Move to Space submenu row"/>
+      <arg name="index" type="uint"/>
+    </request>
+
+    <request name="window_menu_dismiss" since="16">
+      <description summary="dismiss the open window menu"/>
+    </request>
+
+    <event name="window_menu" since="16">
+      <description summary="the live window menu projection">
+        The surface rect is the union of the panel and the open submenu, in
+        the named output's logical coordinates; `panel_*` and `submenu_*` are
+        offsets inside that surface. `highlighted`/`submenu_highlighted` are
+        -1 when nothing is selected. `scheme` is 0 = light, 1 = dark.
+      </description>
+      <arg name="window" type="uint" summary="compositor window id the menu acts on"/>
+      <arg name="output" type="string"/>
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+      <arg name="panel_x" type="int"/>
+      <arg name="panel_y" type="int"/>
+      <arg name="panel_width" type="int"/>
+      <arg name="panel_height" type="int"/>
+      <arg name="submenu_x" type="int"/>
+      <arg name="submenu_y" type="int"/>
+      <arg name="submenu_width" type="int"/>
+      <arg name="submenu_height" type="int"/>
+      <arg name="scheme" type="uint"/>
+      <arg name="highlighted" type="int"/>
+      <arg name="submenu_open" type="uint"/>
+      <arg name="submenu_highlighted" type="int"/>
+    </event>
+
+    <event name="window_menu_row" since="16">
+      <description summary="one top-level window-menu row"/>
+      <arg name="index" type="uint"/>
+      <arg name="label" type="string"/>
+      <arg name="icon" type="string" summary="Tabler glyph name"/>
+    </event>
+
+    <event name="window_menu_space" since="16">
+      <description summary="one Move to Space submenu row"/>
+      <arg name="index" type="uint"/>
+      <arg name="label" type="string"/>
+      <arg name="icon" type="string" summary="Tabler glyph name"/>
+    </event>
+
+    <event name="window_menu_closed" since="16">
+      <description summary="the window menu is no longer open"/>
+    </event>
+
+    <!-- T335b: the live ScreenCast node a portal stream links to. Appended
+         after the v16 messages so the scanner's `since` stays non-decreasing
+         and every pre-existing message keeps its opcode (append-only).
+         The `video/source` node itself is owned by the disposable host tool
+         (`dragonfruit-screencast-producer`); this request only asks the
+         compositor to create the stream and resolve its node id, and the
+         events name the one stream by `token` (see below). -->
+    <request name="create_screencast" since="17">
+      <description summary="create one live screen-share stream">
+        Ask the compositor for a live video node of `output` cropped to
+        `width` x `height` at `fps`. Every frame the output renders is
+        offered to the stream from the one offscreen capture pass the
+        screenshot path uses (T335a); there is no second capture path. The
+        compositor spawns one `dragonfruit-screencast-producer` host tool per
+        stream and names the stream `token` (the shell bridge serial).
+
+        The reply is `screencast_node` with the node id a portal client links
+        to, or `screencast_failed` with the portal's fallback label. It never
+        returns a placeholder id, and a failed creation leaves no stream.
+
+        Only the authenticated shell may call it. A manager object that goes
+        away (a shell restart or a client disconnect) destroys every stream
+        created through it, so a client disconnect never leaves a producer
+        running.
+      </description>
+      <arg name="token" type="uint" summary="caller-chosen stream id, echoed in the reply"/>
+      <arg name="output" type="string" summary="the output name to share; empty = primary"/>
+      <arg name="width" type="uint" summary="stream width in physical pixels; 0 = output width"/>
+      <arg name="height" type="uint" summary="stream height; 0 = the output's height"/>
+      <arg name="fps" type="uint" summary="frame rate; the compositor clamps 1-240"/>
+    </request>
+
+    <request name="destroy_screencast" since="17">
+      <description summary="release one live screen-share stream">
+        Release the stream created with `token`: the capture feed stops, the
+        host tool is stopped and its node leaves the graph. Idempotent.
+      </description>
+      <arg name="token" type="uint"/>
+    </request>
+
+    <event name="screencast_node" since="17">
+      <description summary="a live stream's node id, ready for a portal client">
+        `node_id` is the id in the live PipeWire graph. `output` is the output
+        whose capture pass feeds the stream; `width` x `height` at `fps` is
+        the geometry the node was created with. Additive in v17.
+      </description>
+      <arg name="token" type="uint" summary="the token from `create_screencast`"/>
+      <arg name="node_id" type="uint"/>
+      <arg name="output" type="string"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="fps" type="uint"/>
+    </event>
+
+    <event name="screencast_failed" since="17">
+      <description summary="a live stream could not be created">
+        Sent in reply to `create_screencast` when no PipeWire host, host tool,
+        or node exists, or the output cannot be captured. `fallback` is the
+        portal's stream property (`pipewire-producer-unavailable`); `reason`
+        is for logs only. No stream is left behind. Additive in v17.
+      </description>
+      <arg name="token" type="uint"/>
+      <arg name="fallback" type="string"/>
+      <arg name="reason" type="string"/>
+    </event>
+
+    <enum name="hot_corner">
+      <entry name="top_left" value="0"/>
+      <entry name="top_right" value="1"/>
+      <entry name="bottom_left" value="2"/>
+      <entry name="bottom_right" value="3"/>
+    </enum>
+  </interface>
+
+  <interface name="df_toplevel" version="1">
+    <description summary="one managed window">
+      A server-created handle. The client never invents ids; it addresses
+      windows by the compositor-stable id embedded in this object. The
+      compositor emits initial properties followed by `done` right after the
+      `toplevel` announcement.
+    </description>
+
+    <request name="activate"/>
+    <request name="close"/>
+    <request name="minimize"/>
+    <request name="unminimize"/>
+    <request name="zoom"/>
+    <request name="unzoom"/>
+    <request name="fullscreen"/>
+    <request name="unfullscreen"/>
+
+    <request name="move_to_workspace">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+    </request>
+
+    <request name="destroy" type="destructor"/>
+
+    <event name="title">
+      <arg name="title" type="string" allow-null="true"/>
+    </event>
+
+    <event name="app_id">
+      <arg name="app_id" type="string" allow-null="true"/>
+    </event>
+
+    <event name="state">
+      <arg name="state" type="uint" enum="state"/>
+    </event>
+
+    <event name="workspace_entered">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+    </event>
+
+    <event name="workspace_left">
+      <arg name="workspace" type="object" interface="df_workspace"/>
+    </event>
+
+    <event name="output_entered">
+      <arg name="output" type="object" interface="df_output"/>
+    </event>
+
+    <event name="output_left">
+      <arg name="output" type="object" interface="df_output"/>
+    </event>
+
+    <event name="closed">
+      <description summary="the window is gone; the handle is inert"/>
+    </event>
+
+    <event name="done"/>
+
+    <enum name="state" bitfield="true">
+      <entry name="minimized" value="1"/>
+      <entry name="zoomed" value="2"/>
+      <entry name="fullscreen" value="4"/>
+      <entry name="focused" value="8"/>
+    </enum>
+  </interface>
+
+  <interface name="df_workspace" version="1">
+    <description summary="one Space on one output">
+      Spaces are per-output and ordered; activation is lockstep across all
+      outputs (03-workspaces.md). A fullscreen window owns a dedicated,
+      transient Space; it reports `fullscreen` true.
+    </description>
+
+    <request name="activate"/>
+
+    <request name="set_wallpaper">
+      <description summary="assign a wallpaper; NULL source keeps the solid color"/>
+      <arg name="source" type="string" allow-null="true"/>
+      <arg name="fit" type="uint" enum="wallpaper_fit"/>
+      <arg name="color" type="uint" summary="ARGB solid fallback"/>
+    </request>
+
+    <request name="destroy" type="destructor"/>
+
+    <event name="name">
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="index">
+      <arg name="index" type="uint"/>
+    </event>
+
+    <event name="activated">
+      <arg name="active" type="uint"/>
+    </event>
+
+    <event name="fullscreen">
+      <arg name="fullscreen" type="uint"/>
+    </event>
+
+    <event name="wallpaper">
+      <arg name="source" type="string" allow-null="true"/>
+      <arg name="fit" type="uint" enum="wallpaper_fit"/>
+      <arg name="color" type="uint"/>
+    </event>
+
+    <event name="removed"/>
+
+    <event name="done"/>
+
+    <enum name="wallpaper_fit">
+      <entry name="fill" value="0"/>
+      <entry name="fit" value="1"/>
+      <entry name="stretch" value="2"/>
+      <entry name="center" value="3"/>
+    </enum>
+  </interface>
+
+  <interface name="df_output" version="5">
+    <description summary="one display">
+      Follows wlr-output-management: modes, scale, transform, plus VRR and
+      night-light/color controls, brightness, and reserved zones. `set_*`
+      requests are acknowledged with `done` after the backend applies them
+      (or the compositor's best-effort equivalent).
+    </description>
+
+    <request name="set_mode">
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint" summary="mHz"/>
+    </request>
+
+    <request name="set_scale">
+      <arg name="scale" type="fixed"/>
+    </request>
+
+    <request name="set_transform">
+      <arg name="transform" type="uint" enum="transform"/>
+    </request>
+
+    <request name="set_vrr">
+      <arg name="enabled" type="uint"/>
+    </request>
+
+    <request name="set_night_light">
+      <arg name="enabled" type="uint"/>
+      <arg name="temperature" type="uint" summary="Kelvin, 1000..10000"/>
+    </request>
+
+    <request name="destroy" type="destructor"/>
+
+    <event name="name">
+      <arg name="name" type="string"/>
+    </event>
+
+    <event name="geometry">
+      <arg name="x" type="int"/>
+      <arg name="y" type="int"/>
+      <arg name="width" type="int"/>
+      <arg name="height" type="int"/>
+    </event>
+
+    <event name="mode">
+      <arg name="flags" type="uint"/>
+      <arg name="width" type="uint"/>
+      <arg name="height" type="uint"/>
+      <arg name="refresh" type="uint"/>
+    </event>
+
+    <event name="scale">
+      <arg name="scale" type="fixed"/>
+    </event>
+
+    <event name="transform">
+      <arg name="transform" type="uint" enum="transform"/>
+    </event>
+
+    <event name="vrr">
+      <arg name="enabled" type="uint"/>
+    </event>
+
+    <event name="night_light">
+      <arg name="enabled" type="uint"/>
+      <arg name="temperature" type="uint"/>
+    </event>
+
+    <event name="reserved_zone">
+      <description summary="a shell surface reserved pixels on an edge; edge 0=top,1=bottom,2=left,3=right"/>
+      <arg name="edge" type="uint" enum="edge"/>
+      <arg name="thickness" type="uint"/>
+    </event>
+
+    <event name="done"/>
+
+    <event name="removed"/>
+
+    <enum name="transform">
+      <entry name="normal" value="0"/>
+      <entry name="90" value="1"/>
+      <entry name="180" value="2"/>
+      <entry name="270" value="3"/>
+      <entry name="flipped" value="4"/>
+      <entry name="flipped_90" value="5"/>
+      <entry name="flipped_180" value="6"/>
+      <entry name="flipped_270" value="7"/>
+    </enum>
+
+    <enum name="edge">
+      <entry name="top" value="0"/>
+      <entry name="bottom" value="1"/>
+      <entry name="left" value="2"/>
+      <entry name="right" value="3"/>
+    </enum>
+
+    <!-- Declared last so the scanner's `since` stays non-decreasing and every
+         pre-existing message keeps its opcode (append-only, T-11.3a). -->
+    <request name="set_brightness" since="2">
+      <description summary="set the output's brightness level">
+        The shell mirrors `display.brightness` here; the compositor owns the
+        value and applies it best-effort. Additive in v2.
+      </description>
+      <arg name="level" type="fixed" summary="0.0..1.0; 1.0 is full brightness"/>
+    </request>
+
+    <event name="brightness" since="2">
+      <description summary="the output's current brightness level"/>
+      <arg name="level" type="fixed"/>
+    </event>
+
+    <!-- Additive in v3 (P1): the effective chrome material, not the
+         requested degrade tier. `blur_active` is 1 only when the sampled
+         backdrop pass actually runs on this output. `fallback` is
+         0=none, 1=no-sampled-blur (GPU path without the pass),
+         2=software, 3=multi-gpu. Emitted on effective-state changes only. -->
+    <event name="material_state" since="3">
+      <description summary="the chrome material actually applied on this output"/>
+      <arg name="tier" type="uint" summary="0=full,1=reduced,2=minimal"/>
+      <arg name="blur_active" type="uint"/>
+      <arg name="fallback" type="uint"/>
+    </event>
+
+    <!-- Additive in v4 (T-21.2c): the same effective material keyed by
+         MaterialRole. Persistent roles (chrome=0, dock=1) hold the Reduced
+         floor while the sampled path is available; transient roles
+         (popup=2, drawer=3) may reach Minimal. `fallback` is
+         0=none, 1=no-sampled-blur (GPU path without the pass),
+         2=software, 3=multi-gpu, 4=floor-missed (even Reduced missed the
+         deadline, so persistent chrome takes the milky fallback).
+         Emitted on effective-state changes only; the legacy `material_state`
+         keeps its v3 global meaning. -->
+    <event name="material_role_state" since="4">
+      <description summary="the effective material applied to one role on this output"/>
+      <arg name="role" type="uint" summary="0=chrome,1=dock,2=popup,3=drawer"/>
+      <arg name="tier" type="uint" summary="0=full,1=reduced,2=minimal"/>
+      <arg name="blur_active" type="uint"/>
+      <arg name="fallback" type="uint"/>
+    </event>
+
+    <!-- Additive in v5 (T316): per-output panel power. DPMS is a connector
+         property, so one output can blank while another stays on. The
+         compositor applies the DRM connector's `DPMS` property; nested and
+         headless keep the state and report the named fallback. A failed
+         write is reported as fallback=3 and never ends the session. -->
+    <request name="set_dpms" since="5">
+      <description summary="set this output's panel power">
+        `on` is 1 to wake the panel and 0 to blank it. The request is acked
+        with a `dpms` event and `done`. It never disables every connector on
+        the device.
+      </description>
+      <arg name="on" type="uint" summary="1=on, 0=off"/>
+    </request>
+
+    <event name="dpms" since="5">
+      <description summary="this output's applied panel power"/>
+      <arg name="on" type="uint" summary="1=on, 0=off"/>
+      <arg name="fallback" type="uint" summary="0=applied,1=nested,2=headless,3=write-failed"/>
+    </event>
+  </interface>
+
+</protocol>

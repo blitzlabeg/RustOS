@@ -1,0 +1,295 @@
+{
+  "schema": 1,
+  "suite": "tst_chromestability",
+  "starting_revision": "152a39fd",
+  "description": "T349 chrome stability fixtures. Rows expected to fail are pre-fix reproducers; the owning task flips its row to pass when the fix lands. `scales` runs a row at each listed device scale; the default is 1x.",
+  "cases": [
+    {
+      "test": "test_status_anchor_wifi",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640, default status row, Wi-Fi model; open Wi-Fi from its status item",
+      "symptom": "popup and committed target must land at the status item's clamped anchor at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_volume",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640, default status row, audio model; open Volume from its status item",
+      "symptom": "popup and committed target must land at the status item's clamped anchor at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_battery",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640, default status row, battery model; open Battery from its status item",
+      "symptom": "popup and committed target must land at the status item's clamped anchor at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_bluetooth",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640, Bluetooth status item available, Bluetooth model; open Bluetooth from its status item",
+      "symptom": "popup and committed target must land at the status item's clamped anchor at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_right_edge_clamp",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 360, output 360x640, all four status items available; open Battery near the right edge",
+      "symptom": "the popup right edge clamps to the output width at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_left_edge_clamp",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 200, output 200x640, all four status items available; open Battery",
+      "symptom": "an output narrower than the popup clamps it to the left edge and caps its width",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_fractional_edge",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 360.5, output 361x640; open Battery",
+      "symptom": "a fractional bar edge still yields an output-local origin and a right edge inside the output",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_on_a_non_primary_output_origin",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar placed at x=1280 on a 1280x720 secondary output; open Wi-Fi",
+      "symptom": "the popup and committed target stay output-local instead of inheriting the scene origin",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_pointer_and_keyboard_agree",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640; open Wi-Fi by pointer then by keyboard activation",
+      "symptom": "both opening paths share the same anchor x/y",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_survives_status_row_relayout",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640; open Wi-Fi then show the clock date",
+      "symptom": "the open popup follows the relaid-out status row",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_survives_output_resize",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 360/output 360, then width 800/output 800 while Battery is open",
+      "symptom": "the popup and committed target re-clamp to the new output bounds",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_status_anchor_clock",
+      "expected": "pass",
+      "owner": "T350",
+      "setup": "MenuBar width 800, output 800x640, clock status item; click the clock",
+      "symptom": "the clock panel stays on its status item through the shared output bounds at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_chooser_arrow_is_inside_the_committed_crop",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock 1280x160 with a two-window entry; open the real Dock window chooser",
+      "symptom": "the committed paint crop includes the rotated arrow tip and the full shadow reach at 1x/1.5x/2x",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_chooser_material_region_excludes_the_arrow_gaps",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock 1280x160 with a two-window entry; open the real Dock window chooser",
+      "symptom": "the material descriptor stops at the card body; the empty bands beside the arrow stay transparent",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_chooser_input_region_excludes_the_arrow_band_and_shadow",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock 1280x160 with a two-window entry; open the real Dock window chooser",
+      "symptom": "the picking region is the card body; the shadow, empty arrow band and rounded corners stay click-through",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_dock_popup_footprint_for_bottom_left_and_right_anchors",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom, left and right Docks with a two-window entry; open the real Dock window chooser",
+      "symptom": "every anchor publishes card coverage, full arrow/shadow paint extents, and a card-body picking region",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_dock_context_menu_paint_and_input_bounds",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock 1280x160 with a running entry; open the Dock context menu",
+      "symptom": "the context menu crop includes the shadow while picking stays on the card",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_chooser_silhouette_and_shadow_on_a_patterned_underlay",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock over a 16 px checkerboard; open the real Dock window chooser",
+      "symptom": "the card, arrow and shadow paint while the empty arrow band and rounded corners show the underlay (pixel case stays at 1x; geometry covers 1.5x/2x)",
+      "scales": [1]
+    },
+    {
+      "test": "test_chooser_compositor_motion_keeps_the_settled_texture_through_the_closing_frame",
+      "expected": "pass",
+      "owner": "T355",
+      "setup": "Bottom Dock 800x160 over a plain stage, compositorPopupMotion on; open the real chooser, then mark the closing frame",
+      "symptom": "the closing commit keeps the settled accepted texture at full QML opacity/scale, covers the full arrow/shadow reach, and releases input"
+    },
+    {
+      "test": "test_chooser_compositor_motion_reduced_motion_is_zero_duration",
+      "expected": "pass",
+      "owner": "T355",
+      "setup": "Bottom Dock 1280x160, compositorPopupMotion on, Theme.reducedMotion on",
+      "symptom": "the compositor path uses the zero-duration exit token and still commits the settled texture"
+    },
+    {
+      "test": "test_chooser_compositor_motion_quick_reopen_during_the_closing_frame",
+      "expected": "pass",
+      "owner": "T355",
+      "setup": "Bottom Dock 1280x160, compositorPopupMotion on; open, enter the closing frame, then reopen",
+      "symptom": "a reopen during the compositor-owned tail restores input and a valid paint extent on the same accepted surface"
+    },
+    {
+      "test": "test_chooser_qml_motion_diagnostic_keeps_the_fade",
+      "expected": "pass",
+      "owner": "T355",
+      "setup": "Bottom Dock 1280x160 with compositorPopupMotion off (the local A/B diagnostic)",
+      "symptom": "the QML opacity/scale path remains available and still fades to zero"
+    },
+    {
+      "test": "test_dock_plate_geometry_survives_a_popup_interaction",
+      "expected": "pass",
+      "owner": "T351",
+      "setup": "Bottom Dock 1280x160; open and close the real Dock window chooser",
+      "symptom": "the persistent plate geometry and its painted pixels below the popup shadow match the baseline",
+      "scales": [1]
+    },
+    {
+      "test": "test_attached_menu_has_square_top_corners_on_a_patterned_underlay",
+      "expected": "pass",
+      "owner": "T349",
+      "setup": "Popup with materialPreset menuAttached over a 16 px checkerboard; QML shadow hidden",
+      "symptom": "attached menus must keep square top corners and rounded bottom corners"
+    },
+    {
+      "test": "test_detached_menu_has_rounded_corners_on_a_patterned_underlay",
+      "expected": "pass",
+      "owner": "T349",
+      "setup": "Popup with materialPreset menuDetached over a 16 px checkerboard; QML shadow hidden",
+      "symptom": "detached menus must leave all four rounded corners transparent"
+    },
+    {
+      "test": "test_status_popover_cold_warm_open_close_reopen",
+      "expected": "pass",
+      "owner": "T349",
+      "setup": "MenuBar width 800, Wi-Fi model; open, close, then reopen the Wi-Fi popover",
+      "symptom": "the cold and warm opens must keep the same anchor and target width, and a closed popover must commit no target"
+    },
+    {
+      "test": "test_dock_chooser_open_close_switch_and_reopen",
+      "expected": "pass",
+      "owner": "T349",
+      "setup": "Bottom Dock 1280x160 with Files (2 windows) and Notes (3 windows); open, close, switch, reopen",
+      "symptom": "the chooser must follow the live entry and retire input at logical close"
+    },
+    {
+      "test": "test_menubar_menu_close_and_reopen_keeps_the_current_card",
+      "expected": "pass",
+      "owner": "T349",
+      "setup": "MenuBar width 800 with one File app menu; open, close, reopen",
+      "symptom": "the attached menu card must stay current across a close/reopen"
+    },
+    {
+      "test": "test_menubar_popup_crop_includes_shadow_and_separate_cards",
+      "expected": "pass",
+      "owner": "T352",
+      "setup": "MenuBar width 800, output 800x640, File menu with one submenu; open the menu and its submenu",
+      "symptom": "the committed crop includes each card's shadow reach while material and picking stay on the separate card bodies and the gap is click-through",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_popup_first_frame_after_a_width_change",
+      "expected": "pass",
+      "owner": "T352",
+      "setup": "MenuBar width 800, File menu; replace the open model with a wider row, close, then reopen",
+      "symptom": "the changed model width settles into the crop, material card and picking rects on the next rendered frame and survives the warm reopen",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_popup_quick_switch_close_and_reduced_motion",
+      "expected": "pass",
+      "owner": "T352",
+      "setup": "MenuBar width 800 with File/Edit menus and Wi-Fi/Volume status popovers; switch titles, switch status popups, close, and repeat under reduced motion",
+      "symptom": "one popup owner follows the live title/status card, a logical close publishes no material or picking region, and reduced motion uses a zero-duration exit",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_keeps_nested_snapshot_through_exit",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800, output 800x640, File menu with a nested submenu, compositorPopupMotion on; open the chain and dismiss it by click-away",
+      "symptom": "the parent and both submenu cards keep their own masks, placement, material regions and one visual lifetime; the retained chain is inert and the inter-card gap stays click-through",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_branch_swap_is_immediate",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800 with File/Edit menus and two Edit submenus, compositorPopupMotion on; switch titles and swap the open submenu branch",
+      "symptom": "a deliberate title or branch swap retires the old chain immediately and never leaves duplicate glass",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_survives_provider_refresh_during_exit",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800, nested File menu, compositorPopupMotion on; dismiss the chain then replace the model",
+      "symptom": "a delayed provider reply cannot re-label, resize or truncate the retained exit snapshot",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_rapid_reopen_during_exit",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800, nested File menu, compositorPopupMotion on; dismiss then reopen during the closing tail",
+      "symptom": "the reopen clears the exit latch, rebuilds the live chain and restores the picking footprint on the same accepted surface",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_reduced_motion_exit_is_immediate",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800, nested File menu, compositorPopupMotion on, Theme.reducedMotion on",
+      "symptom": "the zero-duration token releases the retained chain immediately with no stale cards",
+      "scales": [1, 1.5, 2]
+    },
+    {
+      "test": "test_menubar_attached_chain_dismissal_paths_share_the_exit",
+      "expected": "pass",
+      "owner": "T356",
+      "setup": "MenuBar width 800, nested File menu, compositorPopupMotion on; dismiss by focus loss, click-away and the immediate owner path",
+      "symptom": "every dismissal route shares one exit; non-immediate routes retain the chain and the immediate route retires it",
+      "scales": [1, 1.5, 2]
+    }
+  ]
+}

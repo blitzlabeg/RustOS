@@ -1,0 +1,129 @@
+# Third-Party Notices
+
+Dragonfruit itself is licensed under the GNU General Public License,
+version 3 or later (GPL-3.0-or-later; see [LICENSE.md](LICENSE.md)). It builds on
+third-party software whose licenses are reproduced or referenced below.
+Nothing in the Dragonfruit license alters the terms of these components.
+
+## Direct build dependencies
+
+| Component | License |
+|---|---|
+| [Smithay](https://github.com/Smithay/smithay) 0.7.0 | MIT |
+| [calloop](https://github.com/Smithay/calloop) 0.14.4 | MIT |
+| [wayland-rs](https://github.com/Smithay/wayland-rs) (`wayland-server`, `wayland-client`, …) | MIT |
+| [smithay-drm-extras](https://github.com/Smithay/smithay-drm-extras) | MIT |
+| `libc` | MIT OR Apache-2.0 |
+| [Qt](https://www.qt.io/) 6.11 (`Core`, `Gui`, `Quick`, `QuickTest`) | LGPL-3.0-or-later (used under the open-source terms) |
+
+## Bundled assets
+
+| Component | License |
+|---|---|
+| [Inter](https://github.com/rsms/inter) 4.001 (`assets/fonts/Inter/`, embedded in first-party binaries via `libs/system-font/`) | SIL OFL 1.1 |
+| [Tabler Icons](https://github.com/tabler/tabler-icons) 3.50.0 (`assets/icons/tabler/`, the `outline` line-glyph set and the pinned `filled` marks, compiled into the design-system module) | MIT |
+| [Phosphor](https://github.com/phosphor-icons/core) 2.0.8 (`assets/icons/phosphor/`, the `regular` and `fill` glyphs, compiled into the design-system module) | MIT |
+| [Capitaine cursors](https://github.com/keeferrourke/capitaine-cursors) commit `06c8843` (`assets/cursors/capitaine-cursors/`, the desktop cursor theme, installed to `share/icons/capitaine-cursors`) | LGPL-3.0-or-later; see [`assets/cursors/capitaine-cursors/COPYING`](assets/cursors/capitaine-cursors/COPYING) and [`LICENSES/LGPL-3.0-or-later.txt`](LICENSES/LGPL-3.0-or-later.txt) |
+| [WhiteSur icon theme](https://github.com/vinceliuice/WhiteSur-icon-theme) `2026-09-10` (commit `73d8040da51a9ed74e47c7366e7e9ff437601a5c`; `assets/icons/whitesur/`, the colored place/app artwork, compiled into the design-system module; the Files app icon copy installs to `share/icons/hicolor/scalable/apps`) | GPL-3.0-only; see [`assets/icons/whitesur/COPYING`](assets/icons/whitesur/COPYING) and [`LICENSES/GPL-3.0-only.txt`](LICENSES/GPL-3.0-only.txt) |
+| Dragonfruit and Tux OS-menu marks (`assets/icons/brand/`, compiled into the design-system module) | GPL-3.0-or-later (original project assets) |
+| Default wallpaper (`assets/graphics/wallpapers/Default.jpg`, installed to `share/dragonfruit/wallpapers/Default.jpg`) | GPL-3.0-or-later (original project asset) |
+
+The default wallpaper is the only image bundled in a package. Featured
+pictures are fetched from Wikimedia Commons at runtime under their own
+licenses and are never shipped — see
+[docs/design/licensing.md](docs/design/licensing.md).
+
+WhiteSur is a third-party **copyleft** bundled asset set, like the
+first-party tree itself. It is separable runtime data: QML loads the SVGs as
+files, no first-party code links against them, and the set can be replaced
+independently. Any binary distribution must include the GPL-3.0 text, the
+provenance record in
+[`assets/icons/whitesur/README.md`](assets/icons/whitesur/README.md), and the
+corresponding upstream source identified there. The deliberate exception is
+recorded in
+[ADR 0251](docs/design/adr/0251-whitesur-place-icons.md).
+
+## Asset provenance
+
+Every icon, font, sound, cursor, wallpaper, and illustration has a source and
+license row in
+[docs/design/asset-manifest.json](docs/design/asset-manifest.json). The
+manifest is checked by `make check-assets`; an unlisted file under `assets/`
+fails the gate. No sound file and no standalone illustration ships yet; both
+categories stay explicit so the first new asset must add provenance in the same
+change. Runtime-fetched wallpapers are user data and are never package
+artifacts.
+
+## System libraries (used via the Linux stack)
+
+| Component | License |
+|---|---|
+| libxkbcommon, libdrm, Mesa/libgbm, libinput, libseat, wayland | MIT |
+| systemd / libudev | LGPL-2.1-or-later |
+| NetworkManager | LGPL-2.1-or-later |
+| BlueZ | LGPL-2.1-or-later |
+| UDisks2 | LGPL-2.1-or-later |
+| polkit | LGPL-2.1-or-later |
+| xdg-desktop-portal | LGPL-2.1-or-later |
+| PipeWire, WirePlumber | MIT |
+| UPower | GPL-2.0-or-later |
+| power-profiles-daemon | GPL-3.0-or-later |
+
+## Optional and host services (not bundled)
+
+These services are separate processes (or, for Qt, dynamically linked) and are
+never copied into first-party code. None is a hard dependency: the core desktop
+installs, starts, and works without them, and every feature has an absence
+path. Packaging marks them `Recommends` or `Suggests`, never `Requires`; the
+marker table is [packaging/optional-services.json](packaging/optional-services.json)
+(ADR [0229](docs/design/adr/0229-naming-and-optional-service-decisions.md)).
+
+| Capability | Component | License | Integration |
+|---|---|---|---|
+| Search (optional backend) | Tracker | GPL-2.0-or-later | separate process (D-Bus) |
+| Search (optional backend) | Baloo | LGPL-2.1-or-later | separate process (D-Bus) |
+| Search (optional backend) | Recoll | GPL-2.0-or-later | separate process (CLI/D-Bus) |
+| Backup (preferred backend) | restic | BSD-2-Clause | CLI/JSON |
+| Backup (optional delegate) | Pika Backup | GPL-3.0-or-later | separate app |
+| Backup (optional delegate) | Timeshift | GPL-3.0-or-later | separate app |
+| Online accounts | GNOME Online Accounts | LGPL-2.1-or-later | separate process (D-Bus) |
+| Accessibility | Orca | LGPL-2.1-or-later | separate process (AT-SPI) |
+| Accessibility | speech-dispatcher | GPL-2.0-or-later | separate process (API) |
+| Accessibility (optional synthesizer) | espeak-ng | GPL-3.0-or-later | separate process (CLI/API) |
+| Input methods | ibus | LGPL-2.1-or-later | separate process (D-Bus/API) |
+| Input methods | fcitx5 | LGPL-2.1-or-later | separate process (D-Bus/API) |
+| Firewall (Fedora family) | firewalld | GPL-2.0-or-later | separate process (D-Bus) |
+| Firewall (Debian/Ubuntu family) | ufw | GPL-3.0-or-later | separate process (CLI) |
+| Nearby transfer (future delegate) | LocalSend | Apache-2.0 | separate app/protocol |
+| Software center (optional delegate) | GNOME Software | GPL-2.0-or-later | separate app |
+| Software center (optional delegate) | KDE Discover | GPL-2.0-or-later | separate app |
+| Package abstraction | PackageKit | GPL-2.0-or-later | separate process (D-Bus) |
+| Sandboxed apps | Flatpak | LGPL-2.1-or-later | CLI/portal |
+| Optional snap runtime | snapd | GPL-3.0-or-later | CLI/portal |
+| Printing | CUPS | Apache-2.0 | IPP/D-Bus |
+| Scanning | SANE | GPL-2.0-or-later | CLI/API |
+| Color management | colord | LGPL-2.1-or-later | separate process (D-Bus) |
+| Fingerprint authentication | fprintd | LGPL-2.1-or-later | separate process (D-Bus) |
+| User account metadata | accountsservice | GPL-3.0-or-later | separate process (D-Bus) |
+| Display-manager session entries | GDM, SDDM, LightDM, greetd | GPL-2.0-or-later / GPL-3.0-or-later | session entry only |
+
+The display managers are supported session entries, not package dependencies;
+the desktop ships `dragonfruit.desktop` and degrades to the greeter when the
+host display manager is ambiguous (ADR 0173). The per-service absence path and
+the exact distro package names are recorded in
+[packaging/optional-services.json](packaging/optional-services.json) and
+[docs/design/interface-naming-and-licensing.md](docs/design/interface-naming-and-licensing.md#4-third-party-equivalents).
+
+## Rust crates
+
+All crates in the Cargo dependency graph are permissively licensed
+(MIT, Apache-2.0, BSD-2-Clause/BSD-3-Clause, ISC, Zlib, or Unlicense).
+The exact set and versions are pinned in [Cargo.lock](Cargo.lock); the
+authoritative license for each crate ships in its own package metadata.
+
+## Qt notice
+
+Qt 6 is used under the open-source LGPL-3.0-or-later license; Dragonfruit
+links Qt dynamically from the system/distro packages and does not
+obligate a Qt commercial license. See
+[docs/design/licensing.md](docs/design/licensing.md) for the policy.

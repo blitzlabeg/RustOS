@@ -1,0 +1,24 @@
+[Default Applications]
+application/xhtml+xml=org.servo.Servo.desktop
+x-scheme-handler/https=org.servo.Servo.desktop
+x-scheme-handler/http=org.servo.Servo.desktop
+text/html=org.servo.Servo.desktop
+text/plain=com.github.flxzt.rnote.desktop
+text/markdown=com.github.flxzt.rnote.desktop
+text/x-shellscript=rscode.desktop
+text/x-python=rscode.desktop
+text/x-csrc=rscode.desktop
+text/x-c++src=rscode.desktop
+application/json=rscode.desktop
+application/xml=rscode.desktop
+application/javascript=rscode.desktop
+text/css=rscode.desktop
+inode/directory=atlas.desktop
+application/x-rnote=com.github.flxzt.rnote.desktop
+image/svg+xml=com.github.flxzt.rnote.desktop
+
+[Added Associations]
+text/plain=com.github.flxzt.rnote.desktop;rscode.desktop;
+text/markdown=com.github.flxzt.rnote.desktop;rscode.desktop;
+application/json=rscode.desktop;
+application/x-rnote=com.github.flxzt.rnote.desktop;

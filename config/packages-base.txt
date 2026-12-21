@@ -1,0 +1,11 @@
+﻿fish
+firefox
+thunar
+xfce4-terminal
+rnote
+ouch
+git
+plank
+gvfs
+networkmanager
+# RSCode (manual install from release tarball)
