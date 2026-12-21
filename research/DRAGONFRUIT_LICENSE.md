@@ -13,7 +13,7 @@
 - Preserved upstream LICENSE/NOTICE/LICENSES files in `upstream/dragonfruit/` and `desktop/dragonfruit/`.
 - Kept attribution to Dragonfruit contributors.
 - Documented adoption and modifications in `research/DRAGONFRUIT_ADOPTION.md`.
-- Any our-os modifications to Dragonfruit-derived source must remain compatible with GPL-3.0-or-later obligations.
+- Any uzios modifications to Dragonfruit-derived source must remain compatible with GPL-3.0-or-later obligations.
 - When distributing binaries/ISO images including Dragonfruit-derived components, corresponding source and license notices must be provided.
 
 ## Notes

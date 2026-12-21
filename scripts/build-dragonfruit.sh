@@ -2,7 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 DF="$ROOT/desktop/dragonfruit"
-echo "== our-os: build dragonfruit (best-effort) =="
+echo "== uzios: build dragonfruit (best-effort) =="
 echo "upstream commit: $(git -C "$ROOT/upstream/dragonfruit" rev-parse HEAD)"
 cd "$DF"
 if command -v cargo >/dev/null 2>&1; then
