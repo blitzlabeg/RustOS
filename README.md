@@ -3,6 +3,7 @@
 UziOS is a lightweight, Rust-first Arch Linux desktop.
 
 ## Desktop UI (FrontDesk)
+Assets/UI pieces live in `frontdesk/` (backgrounds + dock UI only).
 FrontDesk is the UziOS desktop look-and-feel layer.
 For now we only reuse/adapt **background + dock UI** styling (wallpaper + dock look) for a fast XFCE/X11 session.
 We do **not** ship the full upstream Dragonfruit project source in this repo.
