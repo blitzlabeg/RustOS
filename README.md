@@ -1,14 +1,26 @@
-# uzios
+# UziOS
 
-uzios is a lightweight Linux desktop OS project (UziOS) built on Arch Linux, with **Dragonfruit** adopted as the desktop environment foundation.
+UziOS is a lightweight, Rust-first Arch Linux desktop.
 
-- Status: active integration (development on WSL/Arch)
-- Desktop foundation: https://github.com/binbuf/dragonfruit
-- Goal: lightweight, Rust-first, works on low-end RAM/GPU
+## Desktop UI (FrontDesk)
+FrontDesk is the UziOS desktop look-and-feel layer.
+For now we only reuse/adapt **background + dock UI** styling (wallpaper + dock look) for a fast XFCE/X11 session.
+We do **not** ship the full upstream Dragonfruit project source in this repo.
 
-See:
-- 
-esearch/DRAGONFRUIT_ADOPTION.md
-- 
-esearch/DRAGONFRUIT_LICENSE.md
-- docs/architecture/desktop-environment.md
+## Base apps
+- RSCode (default code/text editor)
+- rnote (default notes app)
+- fish
+- ouch
+- Servo (browser)
+- Open Video Downloader
+- ArtCraft Launcher
+
+## Run (local dev session)
+```bash
+~/UziOS/scripts/run-uzios-desktop.sh
+```
+
+## Notes
+- Keep the image light: install extra apps on-demand (see `scripts/install-craft-apps.sh`).
+- No personal artifacts should be baked into images/ISOs.

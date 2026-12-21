@@ -1,3 +1,0 @@
-[D-BUS Service]
-Name=org.dragonfruit.Files1
-Exec=/usr/bin/dragonfruit-files
