@@ -1,7 +1,7 @@
 ﻿#!/usr/bin/env bash
 set -euo pipefail
 
-# UziOS installer (Arch Linux)
+# UziOS installer (Arch kernel)
 # Installs UziOS as a standalone desktop OS (GUI session), not a nested viewer.
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then

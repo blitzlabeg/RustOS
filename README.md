@@ -1,6 +1,6 @@
 ﻿# UziOS
 
-UziOS is a lightweight **Rust-first** Arch Linux desktop.
+UziOS is a lightweight **Rust-first** Arch kernel desktop.
 Goal: a fast, clean, Windows-like standalone desktop that can run on weak hardware.
 
 ## Why Rust-first
@@ -43,7 +43,7 @@ Installed via `ArtCraft Launcher` or `./scripts/install-craft-apps.sh` (not all 
 > Startup times are approximate and depend on hardware (CPU/disk/RAM). UziOS prioritizes low idle RAM and fast boot.
 
 ## Install (standalone UziOS desktop)
-On a real Arch Linux install/VM (full GUI, not nested):
+On a real Arch kernel setup/VM (full GUI, not nested):
 
 ```bash
 sudo bash ./install.sh
@@ -69,6 +69,6 @@ To keep the system/ISO light, install extra creative apps only when needed:
 ```
 
 ## Notes
-- Target: Arch Linux (real hardware or VM).
+- Target: Arch kernel based setup (real hardware or VM).
 - No personal artifacts should be baked into images/ISOs.
 - FrontDesk currently uses only background + dock UI pieces.
