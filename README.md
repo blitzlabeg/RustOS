@@ -16,15 +16,29 @@ FrontDesk is the UziOS desktop look-and-feel layer.
 
 ## Base apps (auto-installed by `install.sh`)
 
-| App | What it does | Why we chose it | Startup/Weight (typical) | Alternatives |
+| App | What it does | Why we chose it | Startup/Weight (typical) | Alternative of (common apps) |
 |---|---|---|---|---|
-| **RSCode** | Code/text editor (VS Code-compatible). | Default editor for code and text; familiar workflow. | Medium (Electron-based). Usually opens in a few seconds on low-end PCs. | VSCodium, Zed, Helix, Lapce |
-| **rnote** | Notes + handwritten drawing (pen/touch friendly). | Fast native note app; replaces heavy notepad-style workflows. | Light/Fast. Usually ~1-2s. (Rust/GTK4) | Xournal++, Obsidian, Joplin |
-| **fish** | Interactive shell. | Friendly defaults, autosuggestions, easy for users. | Very light. Starts instantly. | bash, zsh, nushell |
-| **ouch** | Compress/extract archives (`zip`, `tar`, `zst`, etc.). | Simple one-command archive tool. | Very light CLI. Instant. (Rust) | 7z/p7zip, file-roller, bsdtar |
-| **Servo** | Web browser (experimental). | Rust browser engine; lightweight/modern direction. | Light-medium; startup depends on build/system. (Rust) | Firefox, Chromium, Epiphany |
-| **Open Video Downloader** | Download video/audio from many sites (GUI). | Easy GUI downloader. | Medium (AppImage). Usually a few seconds. | yt-dlp (CLI), Parabolic |
-| **ArtCraft Launcher** | Launcher/manager for ArtCraft creative apps. | Easy way to install creative apps on demand (keeps ISO small). | Medium. Usually a few seconds. | Manual downloads, Flatpak/GNOME Software |
+| **RSCode** | Code/text editor (VS Code-compatible). | Default editor for code and text; familiar workflow. | Medium (Electron-based). Usually opens in a few seconds on low-end PCs. | Visual Studio Code / Visual Studio |
+| **rnote** | Notes + handwritten drawing (pen/touch friendly). | Fast native note app; replaces heavy notepad-style workflows. | Light/Fast. Usually ~1-2s. (Rust/GTK4) | Microsoft OneNote / Windows Journal |
+| **fish** | Interactive shell. | Friendly defaults, autosuggestions, easy for users. | Very light. Starts instantly. | PowerShell / CMD / bash |
+| **ouch** | Compress/extract archives (`zip`, `tar`, `zst`, etc.). | Simple one-command archive tool. | Very light CLI. Instant. (Rust) | WinRAR / 7-Zip |
+| **Servo** | Web browser (experimental). | Rust browser engine; lightweight/modern direction. | Light-medium; startup depends on build/system. (Rust) | Google Chrome / Microsoft Edge / Firefox |
+| **Open Video Downloader** | Download video/audio from many sites (GUI). | Easy GUI downloader. | Medium (AppImage). Usually a few seconds. | Internet Download Manager (IDM) / 4K Video Downloader |
+| **ArtCraft Launcher** | Launcher/manager for ArtCraft creative apps. | Easy way to install creative apps on demand (keeps ISO small). | Medium. Usually a few seconds. | Adobe Creative Cloud / Microsoft Store app launchers |
+
+### ArtCraft / Craft apps alternatives (on-demand)
+Installed via `ArtCraft Launcher` or `./scripts/install-craft-apps.sh` (not all preinstalled, to keep UziOS light):
+
+| Craft app | Alternative of |
+|---|---|
+| **PhotoCraft** | Adobe Photoshop |
+| **LightCraft** | Adobe Lightroom |
+| **VectorCraft** | Adobe Illustrator |
+| **FigCraft** | Figma / Adobe XD |
+| **FilmCraft** | Adobe Premiere Pro |
+| **AniCraft** | Adobe Animate |
+| **DeckCraft** | Microsoft PowerPoint |
+| **Office-style workflow** | Microsoft Office (Word / Excel / PowerPoint) via DeckCraft + other lightweight tools |
 
 > Startup times are approximate and depend on hardware (CPU/disk/RAM). UziOS prioritizes low idle RAM and fast boot.
 
