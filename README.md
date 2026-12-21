@@ -1,7 +1,7 @@
 ﻿# RustOS
 
 RustOS is a lightweight **Rust-first** Arch kernel desktop.
-Goal: a fast, clean, Windows-like standalone desktop that can run on weak hardware.
+Goal: a fast, clean, **beautiful GUI for Arch kernel** (Windows-like feel) that can run on weak hardware.
 
 ## Why Rust-first
 - Prefer Rust apps when possible for better memory safety and good performance.
