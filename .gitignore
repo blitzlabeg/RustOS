@@ -9,3 +9,5 @@
 *.log
 *.png
 *.part
+
+!docs/screenshot.png

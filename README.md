@@ -1,5 +1,9 @@
 ﻿# RustOS
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="RustOS desktop screenshot" width="900">
+</p>
+
 RustOS is a lightweight **Rust-first** Arch kernel desktop.
 Goal: a fast, clean, **beautiful GUI for Arch kernel** (Windows-like feel) that can run on weak hardware.
 
