@@ -20,25 +20,18 @@ if ! id "$TARGET_USER" >/dev/null 2>&1; then
 fi
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 
-ask() {
-  local prompt="$1"
-  local ans
-  read -r -p "$prompt [y/N]: " ans
-  [[ "$ans" =~ ^[Yy]$ ]]
-}
-
 info() { printf "\n==> %s\n" "$1"; }
 
 info "Installing base system + standalone GUI (XFCE + LightDM)"
 pacman -Syu --noconfirm --needed \
-  base-devel git sudo networkmanager gvfs xdg-user-dirs \
+  base-devel git sudo curl networkmanager gvfs xdg-user-dirs xdg-utils \
   xorg-server xorg-xinit xf86-video-vesa xf86-video-amdgpu xf86-video-intel xf86-video-nouveau \
   lightdm lightdm-gtk-greeter \
   xfce4 xfce4-goodies \
-  xfwm4 xfdesktop xfce4-panel xfce4-session xfce4-settings xfce4-terminal thunar \
+  xfwm4 xfdesktop xfce4-panel xfce4-session xfce4-settings xfce4-terminal thunar thunar-volman \
   plank \
   pipewire pipewire-pulse wireplumber \
-  noto-fonts ttf-dejavu
+  noto-fonts ttf-dejavu fuse2
 
 systemctl enable NetworkManager.service
 systemctl enable lightdm.service
@@ -63,7 +56,7 @@ if [[ -d "$ROOT_DIR/frontdesk/assets/icons" ]]; then
   cp -rf "$ROOT_DIR/frontdesk/assets/icons/"* /usr/share/icons/uzios/ 2>/dev/null || true
 fi
 
-install -d -m 755 "$TARGET_HOME/.config/autostart" "$TARGET_HOME/.config/plank/dock1/launchers"
+install -d -m 755 "$TARGET_HOME/.config/autostart" "$TARGET_HOME/.config/plank/dock1/launchers" "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
 cat > "$TARGET_HOME/.config/autostart/plank.desktop" <<'AUTO'
 [Desktop Entry]
 Type=Application
@@ -81,7 +74,6 @@ Launcher=file:///usr/share/applications/${desktop}
 DOCK
 }
 
-mkdir -p "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
 cat > "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml" <<'XML'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xfwm4" version="1.0">
@@ -119,24 +111,21 @@ cat > "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" 
 </channel>
 XML
 
-info "Optional apps (choose what you want)"
+info "Installing UziOS apps"
 
-if ask "Install fish? (Fast, friendly shell; lightweight alternative to bash/zsh)"; then
-  pacman -S --noconfirm --needed fish
-  chsh -s /usr/bin/fish "$TARGET_USER" || true
-fi
+info "fish (shell)"
+pacman -S --noconfirm --needed fish
+chsh -s /usr/bin/fish "$TARGET_USER" || true
 
-if ask "Install rnote? (Handwritten notes/drawing app; good lightweight note app)"; then
-  pacman -S --noconfirm --needed rnote
-fi
+info "rnote (notes/drawing)"
+pacman -S --noconfirm --needed rnote
 
-if ask "Install ouch? (Simple CLI tool to compress/extract archives: zip/tar/zst etc.)"; then
-  pacman -S --noconfirm --needed ouch
-fi
+info "ouch (archive extract/compress)"
+pacman -S --noconfirm --needed ouch
 
-if ask "Install Servo browser? (Experimental Rust browser; lightweight modern engine)"; then
-  pacman -S --noconfirm --needed servo || echo "Servo not available in current repos; skipped."
-  cat > /usr/share/applications/servo-x11.desktop <<'DESK'
+info "Servo browser"
+pacman -S --noconfirm --needed servo || echo "Servo package not available now; skipped."
+cat > /usr/share/applications/servo-x11.desktop <<'DESK'
 [Desktop Entry]
 Name=Servo
 Exec=env WAYLAND_DISPLAY= /usr/bin/servoshell %u
@@ -145,23 +134,17 @@ Terminal=false
 Type=Application
 Categories=Network;WebBrowser;
 DESK
-  add_plank_launcher servo servo-x11.desktop
-fi
+add_plank_launcher servo servo-x11.desktop
 
-if ask "Install RSCode? (Code editor; VS Code-compatible, used as UziOS default editor). Needs local tarball path or URL."; then
-  read -r -p "RSCode tar.gz path or URL (leave empty to skip): " RSCODE_SRC
-  if [[ -n "$RSCODE_SRC" ]]; then
-    tmp=/tmp/rscode.tar.gz
-    if [[ "$RSCODE_SRC" =~ ^https?:// ]]; then
-      curl -L "$RSCODE_SRC" -o "$tmp"
-    else
-      cp "$RSCODE_SRC" "$tmp"
-    fi
-    rm -rf /opt/rscode && mkdir -p /opt/rscode
-    tar -xzf "$tmp" -C /opt/rscode --strip-components=1
-    ln -sf /opt/rscode/bin/rscode /usr/local/bin/rscode 2>/dev/null || true
-    ln -sf /opt/rscode/bin/code /usr/local/bin/code 2>/dev/null || true
-    cat > /usr/share/applications/rscode.desktop <<'DESK'
+info "RSCode (default code/text editor)"
+RSCODE_URL="https://github.com/rokartur/rscode/releases/download/v1.151.0.5/RSCode-1.151.0.5-linux-x64.tar.gz"
+tmp=/tmp/rscode.tar.gz
+curl -L "$RSCODE_URL" -o "$tmp"
+rm -rf /opt/rscode && mkdir -p /opt/rscode
+tar -xzf "$tmp" -C /opt/rscode --strip-components=1
+ln -sf /opt/rscode/bin/rscode /usr/local/bin/rscode 2>/dev/null || true
+ln -sf /opt/rscode/bin/code /usr/local/bin/code 2>/dev/null || true
+cat > /usr/share/applications/rscode.desktop <<'DESK'
 [Desktop Entry]
 Name=RSCode
 Exec=env WAYLAND_DISPLAY= /usr/local/bin/rscode --no-sandbox %F
@@ -170,18 +153,13 @@ Terminal=false
 Type=Application
 Categories=Development;TextEditor;
 DESK
-    add_plank_launcher rscode rscode.desktop
-  else
-    echo "Skipped RSCode."
-  fi
-fi
+add_plank_launcher rscode rscode.desktop
 
-if ask "Install Open Video Downloader? (GUI to download videos/audio from YouTube and many sites)"; then
-  pacman -S --noconfirm --needed fuse2 || true
-  mkdir -p /opt/open-video-downloader
-  curl -L -o /opt/open-video-downloader/Open.Video.Downloader.AppImage "https://github.com/jely2002/youtube-dl-gui/releases/download/app-v3.2.1/Open.Video.Downloader_3.2.1_amd64.AppImage"
-  chmod +x /opt/open-video-downloader/Open.Video.Downloader.AppImage
-  cat > /usr/share/applications/open-video-downloader.desktop <<'DESK'
+info "Open Video Downloader"
+mkdir -p /opt/open-video-downloader
+curl -L -o /opt/open-video-downloader/Open.Video.Downloader.AppImage "https://github.com/jely2002/youtube-dl-gui/releases/download/app-v3.2.1/Open.Video.Downloader_3.2.1_amd64.AppImage"
+chmod +x /opt/open-video-downloader/Open.Video.Downloader.AppImage
+cat > /usr/share/applications/open-video-downloader.desktop <<'DESK'
 [Desktop Entry]
 Name=Open Video Downloader
 Exec=/opt/open-video-downloader/Open.Video.Downloader.AppImage %U
@@ -190,22 +168,33 @@ Terminal=false
 Type=Application
 Categories=Network;AudioVideo;Utility;
 DESK
-  add_plank_launcher open-video-downloader open-video-downloader.desktop
-fi
+add_plank_launcher open-video-downloader open-video-downloader.desktop
 
-if ask "Install Magnitude? (AI browser/automation desktop app)"; then
-  tmp=/tmp/magnitude.pkg.tar.zst
-  curl -L -o "$tmp" "https://magnitude.dev/api/installer?os=linux&arch=x64&package=pacman"
-  pacman -U --noconfirm "$tmp" || echo "Magnitude install failed."
-  add_plank_launcher magnitude magnitude-desktop.desktop
-fi
+info "Magnitude"
+tmp=/tmp/magnitude.pkg.tar.zst
+curl -L -o "$tmp" "https://magnitude.dev/api/installer?os=linux&arch=x64&package=pacman"
+pacman -U --noconfirm "$tmp" || echo "Magnitude install failed."
+add_plank_launcher magnitude magnitude-desktop.desktop
 
-if ask "Install ArtCraft Launcher? (Launcher to install/manage ArtCraft creative apps)"; then
-  tmp=/tmp/artcraft-launcher.pkg.tar.zst
-  curl -L -o "$tmp" "https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-x86_64.pkg.tar.zst"
-  pacman -U --noconfirm "$tmp" || echo "ArtCraft Launcher install failed."
-  add_plank_launcher artcraft-launcher ai.storyteller.artcraft-launcher.desktop
-fi
+info "ArtCraft Launcher"
+tmp=/tmp/artcraft-launcher.pkg.tar.zst
+curl -L -o "$tmp" "https://github.com/storytold/craft-launcher/releases/download/v0.21.0/artcraft-launcher-0.21.0-linux-x86_64.pkg.tar.zst"
+pacman -U --noconfirm "$tmp" || echo "ArtCraft Launcher install failed."
+add_plank_launcher artcraft-launcher ai.storyteller.artcraft-launcher.desktop
+
+# default apps
+mkdir -p "$TARGET_HOME/.config"
+cat > "$TARGET_HOME/.config/mimeapps.list" <<'MIME'
+[Default Applications]
+inode/directory=thunar.desktop
+text/html=servo-x11.desktop
+x-scheme-handler/http=servo-x11.desktop
+x-scheme-handler/https=servo-x11.desktop
+text/plain=rscode.desktop
+text/x-shellscript=rscode.desktop
+application/json=rscode.desktop
+text/markdown=rscode.desktop
+MIME
 
 chown -R "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.config"
 
