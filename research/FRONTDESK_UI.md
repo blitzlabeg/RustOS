@@ -1,4 +1,4 @@
-# FrontDesk UI (UziOS)
+# FrontDesk UI (RustOS)
 
 ## What we took
 - Background/wallpaper look
@@ -9,6 +9,6 @@
 - Full compositor/shell stack
 
 ## Current implementation
-- Stable session: XFCE/X11 (Xephyr on WSL) styled with UziOS/FrontDesk assets.
+- Stable session: XFCE/X11 (Xephyr on WSL) styled with RustOS/FrontDesk assets.
 - Dock: Plank.
 - Theme/icons/font/wallpaper configured for lightweight use.

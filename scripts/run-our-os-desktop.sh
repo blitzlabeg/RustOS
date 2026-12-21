@@ -1,1 +1,1 @@
-run-uzios-desktop.sh
+run-rustos-desktop.sh

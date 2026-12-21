@@ -1,7 +1,1 @@
-﻿#!/usr/bin/env bash
-set -euo pipefail
-export DISPLAY=:0
-export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/tmp/runtime-$USER}
-mkdir -p "$XDG_RUNTIME_DIR"
-chmod 700 "$XDG_RUNTIME_DIR" 2>/dev/null || true
-exec /usr/local/bin/mist-session
+rustos-session

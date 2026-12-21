@@ -1,4 +1,4 @@
-# UziOS Desktop Environment
+# RustOS Desktop Environment
 
 ## Current (stable)
 - Session: XFCE/X11 via `mist-session` (Xephyr :1/:2 on WSLg)
@@ -16,6 +16,6 @@
 - Archive: ouch
 
 ## Scripts
-- `scripts/run-uzios-desktop.sh` - run local session
+- `scripts/run-rustos-desktop.sh` - run local session
 - `scripts/install-base-apps.sh` - install base packages/apps
 - `scripts/install-craft-apps.sh` - on-demand Craft apps installer

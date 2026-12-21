@@ -1,15 +1,15 @@
 ﻿#!/usr/bin/env bash
 set -euo pipefail
 
-# UziOS optional Craft apps installer (ArtCraft/storytold).
+# RustOS optional Craft apps installer (ArtCraft/storytold).
 # Downloads selected apps on-demand so the ISO stays small.
 # Usage:
 #   install-craft-apps.sh                # interactive list
 #   install-craft-apps.sh photocraft deckcraft
 
 APPS_DEFAULT=(photocraft lightcraft deckcraft vectorcraft figcraft cadcraft filmcraft loopcraft anicraft)
-INSTALL_DIR="${UZIOS_APPS_DIR:-$HOME/.local/opt/craft-apps}"
-BIN_DIR="${UZIOS_BIN_DIR:-$HOME/.local/bin}"
+INSTALL_DIR="${RUSTOS_APPS_DIR:-$HOME/.local/opt/craft-apps}"
+BIN_DIR="${RUSTOS_BIN_DIR:-$HOME/.local/bin}"
 mkdir -p "$INSTALL_DIR" "$BIN_DIR"
 
 pick_assets() {

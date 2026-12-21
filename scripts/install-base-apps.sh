@@ -1,6 +1,6 @@
 ﻿#!/usr/bin/env bash
 set -euo pipefail
-# UziOS base apps/packages (keep lightweight)
+# RustOS base apps/packages (keep lightweight)
 pacman -S --needed --noconfirm \
   fish \
   firefox \

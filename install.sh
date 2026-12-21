@@ -1,8 +1,8 @@
 ﻿#!/usr/bin/env bash
 set -euo pipefail
 
-# UziOS installer (Arch kernel)
-# Installs UziOS as a standalone desktop OS (GUI session), not a nested viewer.
+# RustOS installer (Arch kernel)
+# Installs RustOS as a standalone desktop OS (GUI session), not a nested viewer.
 
 if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
   echo "Run as root: sudo bash ./install.sh"
@@ -10,9 +10,9 @@ if [[ "${EUID:-$(id -u)}" -ne 0 ]]; then
 fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-TARGET_USER="${SUDO_USER:-${UZIOS_USER:-}}"
+TARGET_USER="${SUDO_USER:-${RUSTOS_USER:-}}"
 if [[ -z "$TARGET_USER" || "$TARGET_USER" == "root" ]]; then
-  read -r -p "Target username for UziOS: " TARGET_USER
+  read -r -p "Target username for RustOS: " TARGET_USER
 fi
 if ! id "$TARGET_USER" >/dev/null 2>&1; then
   echo "User '$TARGET_USER' does not exist. Create it first."
@@ -37,23 +37,23 @@ systemctl enable NetworkManager.service
 systemctl enable lightdm.service
 
 mkdir -p /usr/share/xsessions
-cat > /usr/share/xsessions/uzios.desktop <<'DESK'
+cat > /usr/share/xsessions/rustos.desktop <<'DESK'
 [Desktop Entry]
-Name=UziOS
-Comment=UziOS (FrontDesk XFCE session)
+Name=RustOS
+Comment=RustOS (FrontDesk XFCE session)
 Exec=startxfce4
 TryExec=startxfce4
 Type=Application
-DesktopNames=XFCE;UziOS;
+DesktopNames=XFCE;RustOS;
 DESK
 
 if [[ -d "$ROOT_DIR/frontdesk/assets/graphics/wallpapers" ]]; then
-  mkdir -p /usr/share/backgrounds/uzios
-  cp -f "$ROOT_DIR/frontdesk/assets/graphics/wallpapers/"* /usr/share/backgrounds/uzios/ 2>/dev/null || true
+  mkdir -p /usr/share/backgrounds/rustos
+  cp -f "$ROOT_DIR/frontdesk/assets/graphics/wallpapers/"* /usr/share/backgrounds/rustos/ 2>/dev/null || true
 fi
 if [[ -d "$ROOT_DIR/frontdesk/assets/icons" ]]; then
-  mkdir -p /usr/share/icons/uzios
-  cp -rf "$ROOT_DIR/frontdesk/assets/icons/"* /usr/share/icons/uzios/ 2>/dev/null || true
+  mkdir -p /usr/share/icons/rustos
+  cp -rf "$ROOT_DIR/frontdesk/assets/icons/"* /usr/share/icons/rustos/ 2>/dev/null || true
 fi
 
 install -d -m 755 "$TARGET_HOME/.config/autostart" "$TARGET_HOME/.config/plank/dock1/launchers" "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
@@ -102,7 +102,7 @@ cat > "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" 
     <property name="screen0" type="empty">
       <property name="monitor0" type="empty">
         <property name="workspace0" type="empty">
-          <property name="last-image" type="string" value="/usr/share/backgrounds/uzios/Default.jpg"/>
+          <property name="last-image" type="string" value="/usr/share/backgrounds/rustos/Default.jpg"/>
           <property name="image-style" type="int" value="5"/>
         </property>
       </property>
@@ -111,7 +111,7 @@ cat > "$TARGET_HOME/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" 
 </channel>
 XML
 
-info "Installing UziOS apps"
+info "Installing RustOS apps"
 
 info "fish (shell)"
 pacman -S --noconfirm --needed fish
@@ -198,5 +198,5 @@ MIME
 
 chown -R "$TARGET_USER:$TARGET_USER" "$TARGET_HOME/.config"
 
-info "UziOS install complete."
-echo "Reboot and select UziOS/XFCE in LightDM for a full standalone desktop (not nested)."
+info "RustOS install complete."
+echo "Reboot and select RustOS/XFCE in LightDM for a full standalone desktop (not nested)."

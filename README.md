@@ -1,6 +1,6 @@
-﻿# UziOS
+﻿# RustOS
 
-UziOS is a lightweight **Rust-first** Arch kernel desktop.
+RustOS is a lightweight **Rust-first** Arch kernel desktop.
 Goal: a fast, clean, Windows-like standalone desktop that can run on weak hardware.
 
 ## Why Rust-first
@@ -9,7 +9,7 @@ Goal: a fast, clean, Windows-like standalone desktop that can run on weak hardwa
 - When a Rust option is not practical, we pick a lightweight alternative and keep it replaceable.
 
 ## Desktop UI (FrontDesk)
-FrontDesk is the UziOS desktop look-and-feel layer.
+FrontDesk is the RustOS desktop look-and-feel layer.
 - Includes only: **backgrounds/wallpapers + dock UI** assets (`frontdesk/`).
 - Built on a lightweight XFCE/X11 session for stability and speed.
 - No full upstream desktop source is bundled.
@@ -27,7 +27,7 @@ FrontDesk is the UziOS desktop look-and-feel layer.
 | **ArtCraft Launcher** | Launcher/manager for ArtCraft creative apps. | Easy way to install creative apps on demand (keeps ISO small). | Medium. Usually a few seconds. | Adobe Creative Cloud / Microsoft Store app launchers |
 
 ### ArtCraft / Craft apps alternatives (on-demand)
-Installed via `ArtCraft Launcher` or `./scripts/install-craft-apps.sh` (not all preinstalled, to keep UziOS light):
+Installed via `ArtCraft Launcher` or `./scripts/install-craft-apps.sh` (not all preinstalled, to keep RustOS light):
 
 | Craft app | Alternative of |
 |---|---|
@@ -40,9 +40,9 @@ Installed via `ArtCraft Launcher` or `./scripts/install-craft-apps.sh` (not all 
 | **DeckCraft** | Microsoft PowerPoint |
 | **Office-style workflow** | Microsoft Office (Word / Excel / PowerPoint) via DeckCraft + other lightweight tools |
 
-> Startup times are approximate and depend on hardware (CPU/disk/RAM). UziOS prioritizes low idle RAM and fast boot.
+> Startup times are approximate and depend on hardware (CPU/disk/RAM). RustOS prioritizes low idle RAM and fast boot.
 
-## Install (standalone UziOS desktop)
+## Install (standalone RustOS desktop)
 On a real Arch kernel setup/VM (full GUI, not nested):
 
 ```bash
@@ -59,7 +59,7 @@ What the installer does:
 For development inside WSL/another Linux session:
 
 ```bash
-~/UziOS/scripts/run-uzios-desktop.sh
+~/RustOS/scripts/run-rustos-desktop.sh
 ```
 
 ## On-demand apps
