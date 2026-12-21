@@ -17,7 +17,14 @@ We do **not** ship the full upstream Dragonfruit project source in this repo.
 - Open Video Downloader
 - ArtCraft Launcher
 
-## Run (local dev session)
+## Install (standalone UziOS desktop)
+On a real Arch Linux install/VM (full GUI, not nested):
+```bash
+sudo bash ./install.sh
+```
+The installer asks Y/N for optional apps and shows what each app does.
+
+## Run (local dev nested session)
 ```bash
 ~/UziOS/scripts/run-uzios-desktop.sh
 ```
