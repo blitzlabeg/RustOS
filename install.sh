@@ -93,6 +93,10 @@ pacman -S --noconfirm --needed \
 
 # Servo (Rust browser) when available
 pacman -S --noconfirm --needed servo 2>/dev/null || echo "Servo not available now; skipped."
+# X11 session fix (avoid Wayland crash on nested/X11 sessions)
+for f in /usr/share/applications/org.servo.Servo.desktop /usr/share/applications/servo*.desktop; do
+  [ -f "$f" ] && sed -i 's|^Exec=servoshell|Exec=env WAYLAND_DISPLAY= /usr/bin/servoshell|g; s|^Exec=/usr/sbin/servoshell|Exec=env WAYLAND_DISPLAY= /usr/sbin/servoshell|g' "$f" || true
+done
 
 # Default shell -> nushell (Rust)
 chsh -s /usr/bin/nu "$TARGET_USER" || true
